@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>速さの学習シミュレーター</title>
+    <style>
+        body { font-family: "Hiragino Kaku Gothic ProN", sans-serif; background-color: #f0f7ff; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 800px; }
+        h2 { text-align: center; color: #2b6cb0; border-bottom: 2px solid #bee3f8; padding-bottom: 10px; margin-bottom: 20px; }
+        
+        .setup-area { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .unit-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 10px; }
+        .input-row { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+        select, input { padding: 6px; border-radius: 4px; border: 1px solid #cbd5e0; }
+        .name-input { width: 100px; font-weight: bold; }
+        
+        .time-panel { background: #fffaf0; border: 2px solid #feebc8; padding: 20px; border-radius: 15px; text-align: center; margin-bottom: 20px; }
+        #timeRange { width: 85%; height: 12px; accent-color: #ed8936; cursor: pointer; }
+        .time-text { font-size: 1.5em; font-weight: bold; color: #c05621; margin-top: 10px; }
+
+        .track-container { 
+            position: relative; 
+            height: 240px; 
+            background: white; 
+            border: 2px solid #cbd5e0; 
+            border-radius: 10px; 
+            margin-bottom: 20px; 
+            overflow: hidden; 
+            padding: 0 40px; 
+        }
+        .track { height: 50%; border-bottom: 2px dashed #f1f5f9; position: relative; display: flex; align-items: center; }
+        .track:last-child { border-bottom: none; }
+        
+        .vehicle { 
+            position: absolute; 
+            left: 0; 
+            transition: left 0.3s ease-out; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            white-space: nowrap; 
+            transform: translateX(-50%); 
+        }
+        .icon { font-size: 40px; line-height: 1.2; }
+        .v-name-label { font-size: 12px; font-weight: bold; background: #4a5568; color: white; padding: 2px 8px; border-radius: 10px; margin-bottom: 2px; }
+        .v-dist { font-size: 13px; color: #2b6cb0; font-weight: bold; background: rgba(255,255,255,0.9); border-radius: 4px; padding: 1px 4px; }
+
+        .scale { position: absolute; bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-between; padding: 0 10px; box-sizing: border-box; font-size: 11px; color: #a0aec0; background: #f7fafc; border-top: 1px solid #e2e8f0; }
+
+        .math-area { background: #f0fff4; border-left: 6px solid #48bb78; padding: 20px; border-radius: 8px; line-height: 1.8; }
+        .step-box { background: white; border: 1px solid #c6f6d5; padding: 12px; border-radius: 6px; margin-top: 10px; }
+        .formula { color: #2f855a; font-weight: bold; font-size: 1.1em; }
+        .highlight { color: #e53e3e; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📏 速さと道のりのシミュレーター</h2>
+
+    <div class="setup-area">
+        <div class="unit-box">
+            <div class="input-row"><input type="text" id="nameA" value="お父さん" class="name-input"></div>
+            <div class="input-row">
+                <select id="iconA">
+                    <option value="🚗">🚗 車</option>
+                    <option value="🏃">🏃 男の子</option>
+                    <option value="🏃‍♀️">🏃‍♀️ 女の子</option>
+                    <option value="🚲">🚲 自転車</option>
+                    <option value="🚛">🚛 トラック</option>
+                </select>
+                <input type="number" id="speedA" value="60" style="width:50px"> <small>km/h</small>
+            </div>
+        </div>
+
+        <div class="unit-box">
+            <div class="input-row"><input type="text" id="nameB" value="たろうくん" class="name-input"></div>
+            <div class="input-row">
+                <select id="iconB">
+                    <option value="🏃">🏃 男の子</option>
+                    <option value="🚗">🚗 車</option>
+                    <option value="🏃‍♀️">🏃‍♀️ 女の子</option>
+                    <option value="🚲">🚲 自転車</option>
+                    <option value="🚛">🚛 トラック</option>
+                </select>
+                <input type="number" id="speedB" value="15" style="width:50px"> <small>km/h</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="time-panel">
+        <input type="range" id="timeRange" min="0" max="180" step="10" value="0">
+        <div class="time-text" id="timeDisplay">0時間 00分</div>
+    </div>
+
+    <div class="track-container">
+        <div class="track">
+            <div id="vA" class="vehicle">
+                <span id="dispNameA" class="v-name-label"></span>
+                <span class="icon" id="dispIconA"></span>
+                <span class="v-dist" id="dispDistA"></span>
+            </div>
+        </div>
+        <div class="track">
+            <div id="vB" class="vehicle">
+                <span id="dispNameB" class="v-name-label"></span>
+                <span class="icon" id="dispIconB"></span>
+                <span class="v-dist" id="dispDistB"></span>
+            </div>
+        </div>
+        <div class="scale">
+            <span>0km</span><span>50km</span><span>100km</span><span>150km</span><span>200km</span><span>250km</span>
+        </div>
+    </div>
+
+    <div class="math-area">
+        <strong>📝 学習のポイント（計算のしかた）</strong>
+        <div id="mathContent"></div>
+    </div>
+</div>
+
+<script>
+    const el = {
+        nameA: document.getElementById('nameA'),
+        nameB: document.getElementById('nameB'),
+        iconA: document.getElementById('iconA'),
+        iconB: document.getElementById('iconB'),
+        speedA: document.getElementById('speedA'),
+        speedB: document.getElementById('speedB'),
+        timeRange: document.getElementById('timeRange'),
+        timeDisplay: document.getElementById('timeDisplay'),
+        mathContent: document.getElementById('mathContent')
+    };
+
+    function formatNum(num) {
+        // 小数第1位までに固定。整数のときは整数で表示。
+        return Number.isInteger(num) ? num : parseFloat(num.toFixed(1));
+    }
+
+    function update() {
+        const sA = parseFloat(el.speedA.value) || 0;
+        const sB = parseFloat(el.speedB.value) || 0;
+        const totalMins = parseInt(el.timeRange.value);
+        
+        document.getElementById('dispNameA').innerText = el.nameA.value;
+        document.getElementById('dispNameB').innerText = el.nameB.value;
+        document.getElementById('dispIconA').innerText = el.iconA.value;
+        document.getElementById('dispIconB').innerText = el.iconB.value;
+
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        el.timeDisplay.innerText = `${h}時間 ${m.toString().padStart(2, '0')}分`;
+
+        const timeInHours = totalMins / 60;
+        const dA = sA * timeInHours;
+        const dB = sB * timeInHours;
+
+        const vA = document.getElementById('vA');
+        const vB = document.getElementById('vB');
+        
+        // 位置計算
+        const posA = Math.min((dA / 250) * 100, 100);
+        const posB = Math.min((dB / 250) * 100, 100);
+        vA.style.left = posA + '%';
+        vB.style.left = posB + '%';
+
+        // 端で見切れないように調整
+        vA.style.transform = posA > 90 ? 'translateX(-95%)' : (posA < 5 ? 'translateX(-5%)' : 'translateX(-50%)');
+        vB.style.transform = posB > 90 ? 'translateX(-95%)' : (posB < 5 ? 'translateX(-5%)' : 'translateX(-50%)');
+
+        document.getElementById('dispDistA').innerText = formatNum(dA) + ' km';
+        document.getElementById('dispDistB').innerText = formatNum(dB) + ' km';
+
+        if (totalMins === 0) {
+            el.mathContent.innerHTML = "つまみを動かしてみましょう。";
+            return;
+        }
+
+        let timeFormula = "";
+        if (m !== 0) {
+            timeFormula = `<div class="step-box">
+                <b>① 分を時間に直す：</b><br>
+                ${m}分 ＝ ${m} ÷ 60 ＝ <span class="highlight">${formatNum(m/60)}時間</span><br>
+                ぜんぶで <span class="highlight">${formatNum(timeInHours)}時間</span> として計算します。
+            </div>`;
+        }
+
+        el.mathContent.innerHTML = `
+            ${timeFormula}
+            <div class="step-box">
+                <b>② 道のりを求める（速さ × 時間）：</b><br>
+                【${el.nameA.value}】 ${sA} × ${formatNum(timeInHours)} ＝ <span class="formula">${formatNum(dA)} km</span><br>
+                【${el.nameB.value}】 ${sB} × ${formatNum(timeInHours)} ＝ <span class="formula">${formatNum(dB)} km</span>
+            </div>
+            <div class="step-box">
+                <b>③ 今の「差」：</b><br>
+                ${formatNum(dA)} － ${formatNum(dB)} ＝ <span class="highlight">${formatNum(Math.abs(dA - dB))} km</span>
+            </div>
+        `;
+    }
+
+    // すべての入力項目にイベントを追加
+    [el.nameA, el.nameB, el.iconA, el.iconB, el.speedA, el.speedB, el.timeRange].forEach(item => {
+        item.addEventListener('input', update);
+    });
+
+    update();
+</script>
+
+</body>
+</html>
